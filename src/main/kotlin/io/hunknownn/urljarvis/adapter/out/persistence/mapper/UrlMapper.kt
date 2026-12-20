@@ -1,6 +1,7 @@
 package io.hunknownn.urljarvis.adapter.out.persistence.mapper
 
 import io.hunknownn.urljarvis.adapter.out.persistence.entity.UrlJpaEntity
+import io.hunknownn.urljarvis.domain.tag.Tag
 import io.hunknownn.urljarvis.domain.url.Url
 
 object UrlMapper {
@@ -15,7 +16,8 @@ object UrlMapper {
         status = entity.status,
         failReason = entity.failReason,
         createdAt = entity.createdAt,
-        updatedAt = entity.updatedAt
+        updatedAt = entity.updatedAt,
+        tags = entity.tags.map { Tag(id = it.id, userId = it.userId, name = it.name, color = it.color) },
     )
 
     fun toEntity(domain: Url): UrlJpaEntity = UrlJpaEntity(
@@ -29,6 +31,6 @@ object UrlMapper {
         status = domain.status,
         failReason = domain.failReason,
         createdAt = domain.createdAt,
-        updatedAt = domain.updatedAt
+        updatedAt = domain.updatedAt,
     )
 }

@@ -36,15 +36,17 @@ class UrlController(
     @GetMapping
     fun getUrls(
         @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "20") size: Int
+        @RequestParam(defaultValue = "20") size: Int,
+        @RequestParam(defaultValue = "") tags: List<String>,
     ): ResponseEntity<ApiResponse<Map<String, Any>>> {
-        val urlPage = manageUrlUseCase.getUrls(AuthenticatedUser.getId(), page, size)
+        val filteredTags = tags.filter { it.isNotBlank() }
+        val urlPage = manageUrlUseCase.getUrls(AuthenticatedUser.getId(), page, size, filteredTags)
         val response = mapOf(
             "content" to urlPage.content.map { UrlResponse.from(it) },
             "page" to urlPage.number,
             "size" to urlPage.size,
             "totalElements" to urlPage.totalElements,
-            "totalPages" to urlPage.totalPages
+            "totalPages" to urlPage.totalPages,
         )
         return ResponseEntity.ok(ApiResponse.ok(response))
     }

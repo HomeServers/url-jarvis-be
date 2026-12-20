@@ -1,5 +1,6 @@
 package io.hunknownn.urljarvis.domain.url
 
+import io.hunknownn.urljarvis.domain.tag.Tag
 import java.time.LocalDateTime
 
 data class Url(
@@ -13,5 +14,6 @@ data class Url(
     val status: CrawlStatus = CrawlStatus.PENDING,
     val failReason: String? = null,
     val createdAt: LocalDateTime = LocalDateTime.now(),
-    val updatedAt: LocalDateTime = LocalDateTime.now()
+    val updatedAt: LocalDateTime = LocalDateTime.now(),
+    val tags: List<Tag> = emptyList(),
 )

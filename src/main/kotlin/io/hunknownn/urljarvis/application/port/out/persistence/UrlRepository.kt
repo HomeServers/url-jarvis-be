@@ -10,6 +10,7 @@ interface UrlRepository {
     fun findById(id: Long): Url?
     fun findByUserIdAndUrl(userId: Long, url: String): Url?
     fun findByUserId(userId: Long, pageable: Pageable): Page<Url>
+    fun findByUserIdAndTagNames(userId: Long, tagNames: List<String>, pageable: Pageable): Page<Url>
     fun findByIdAndUserId(id: Long, userId: Long): Url?
     fun deleteById(id: Long)
     fun updateStatus(id: Long, status: CrawlStatus, failReason: String? = null)

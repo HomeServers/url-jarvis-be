@@ -5,9 +5,13 @@ import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
+import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.JoinTable
+import jakarta.persistence.ManyToMany
 import jakarta.persistence.Table
 import java.time.LocalDateTime
 
@@ -47,8 +51,15 @@ class UrlJpaEntity(
     val createdAt: LocalDateTime = LocalDateTime.now(),
 
     @Column(name = "updated_at", nullable = false)
-    var updatedAt: LocalDateTime = LocalDateTime.now()
+    var updatedAt: LocalDateTime = LocalDateTime.now(),
 ) {
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "url_tags",
+        joinColumns = [JoinColumn(name = "url_id")],
+        inverseJoinColumns = [JoinColumn(name = "tag_id")],
+    )
+    var tags: MutableList<TagJpaEntity> = mutableListOf()
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is UrlJpaEntity) return false

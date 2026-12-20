@@ -13,7 +13,8 @@ data class UrlResponse(
     val status: CrawlStatus,
     val failReason: String?,
     val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime
+    val updatedAt: LocalDateTime,
+    val tags: List<TagResponse> = emptyList(),
 ) {
     companion object {
         fun from(url: Url): UrlResponse = UrlResponse(
@@ -25,7 +26,8 @@ data class UrlResponse(
             status = url.status,
             failReason = url.failReason,
             createdAt = url.createdAt,
-            updatedAt = url.updatedAt
+            updatedAt = url.updatedAt,
+            tags = url.tags.map { TagResponse(id = it.id, name = it.name, color = it.color) },
         )
     }
 }

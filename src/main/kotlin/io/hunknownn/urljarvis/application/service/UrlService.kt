@@ -42,8 +42,14 @@ class UrlService(
         return saved
     }
 
-    override fun getUrls(userId: Long, page: Int, size: Int): Page<Url> =
-        urlRepository.findByUserId(userId, PageRequest.of(page, size))
+    override fun getUrls(userId: Long, page: Int, size: Int, tags: List<String>): Page<Url> {
+        val pageable = PageRequest.of(page, size)
+        return if (tags.isEmpty()) {
+            urlRepository.findByUserId(userId, pageable)
+        } else {
+            urlRepository.findByUserIdAndTagNames(userId, tags, pageable)
+        }
+    }
 
     override fun getUrl(userId: Long, urlId: Long): Url =
         urlRepository.findByIdAndUserId(urlId, userId)

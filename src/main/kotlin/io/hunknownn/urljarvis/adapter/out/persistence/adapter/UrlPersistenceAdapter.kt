@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Component
 class UrlPersistenceAdapter(
-    private val urlJpaRepository: UrlJpaRepository
+    private val urlJpaRepository: UrlJpaRepository,
 ) : UrlRepository {
 
     override fun save(url: Url): Url {
@@ -32,6 +32,10 @@ class UrlPersistenceAdapter(
 
     override fun findByUserId(userId: Long, pageable: Pageable): Page<Url> =
         urlJpaRepository.findByUserId(userId, pageable)
+            .map { UrlMapper.toDomain(it) }
+
+    override fun findByUserIdAndTagNames(userId: Long, tagNames: List<String>, pageable: Pageable): Page<Url> =
+        urlJpaRepository.findByUserIdAndTagNames(userId, tagNames, tagNames.size.toLong(), pageable)
             .map { UrlMapper.toDomain(it) }
 
     override fun findByIdAndUserId(id: Long, userId: Long): Url? =
