@@ -58,4 +58,8 @@ class UrlPersistenceAdapter(
     @Transactional
     override fun updateStatus(id: Long, status: CrawlStatus, failReason: String?) =
         urlJpaRepository.updateStatus(id, status, failReason)
+
+    @Transactional
+    override fun updateMemo(id: Long, memo: String?) =
+        urlJpaRepository.updateMemo(id, memo)
 }

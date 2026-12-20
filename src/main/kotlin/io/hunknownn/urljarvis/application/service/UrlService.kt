@@ -76,8 +76,7 @@ class UrlService(
         if (url.status == CrawlStatus.CRAWLING) {
             throw io.hunknownn.urljarvis.adapter.`in`.web.exception.UrlCrawlingInProgressException(urlId)
         }
-        // 메모 청크는 크롤링 결과와 무관하므로 본문 청크만 지운다
-        urlChunkRepository.deleteContentChunksByUrlId(url.id)
+        // 기존 본문 청크는 재크롤링이 성공했을 때 파이프라인에서 교체한다 (실패해도 검색 유지)
         urlRepository.updateStatus(url.id, CrawlStatus.PENDING)
         crawlEventPublisher.publishCrawlRequested(url.id)
         log.info("URL 재크롤링 요청: id={}, url={}", url.id, url.url)
@@ -94,10 +93,11 @@ class UrlService(
             "메모는 ${Url.MAX_MEMO_LENGTH}자 이하여야 합니다"
         }
 
-        val saved = urlRepository.save(url.copy(memo = trimmed, updatedAt = LocalDateTime.now()))
+        // 행 전체를 저장하면 동시에 진행 중인 크롤링 결과(상태, 제목)를 덮어쓰므로 메모만 갱신한다
+        urlRepository.updateMemo(urlId, trimmed)
         reindexMemo(urlId, trimmed)
         log.info("메모 수정: urlId={}, {}자", urlId, trimmed?.length ?: 0)
-        return saved
+        return url.copy(memo = trimmed, updatedAt = LocalDateTime.now())
     }
 
     /**

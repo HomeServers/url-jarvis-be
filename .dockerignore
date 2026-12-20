@@ -1,0 +1,12 @@
+.git
+.gradle
+.idea
+.kotlin
+.claude
+build
+bin
+crawl-debug
+**/.DS_Store
+# 로컬 시크릿이 이미지에 포함되지 않도록 제외
+**/application-dev.yaml
+**/application-dev.yml

@@ -44,7 +44,7 @@ url-jarvis:
     refresh-token-expiry: 1209600
   firecrawl:
     api-key: ${FIRECRAWL_API_KEY}
-    base-url: https://api.firecrawl.dev/v1
+    base-url: https://api.firecrawl.dev/v2
     max-retries: 2
     retry-backoff-seconds: 2
     timeout-seconds: 60

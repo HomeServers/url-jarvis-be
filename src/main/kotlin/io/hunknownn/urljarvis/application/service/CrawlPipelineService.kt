@@ -75,6 +75,7 @@ class CrawlPipelineService(
 
                 if (textChunks.isEmpty()) {
                     log.warn("No content chunks for URL: {}", url.url)
+                    urlChunkRepository.deleteContentChunksByUrlId(urlId)
                     urlRepository.updateStatus(urlId, CrawlStatus.CRAWLED)
                     return
                 }
@@ -90,7 +91,7 @@ class CrawlPipelineService(
                 }
                 log.info("[임베딩] {}ms - {}건 ({}차원)", embedTime, embeddings.size, embeddings.firstOrNull()?.size ?: 0)
 
-                // 5. 벡터 저장
+                // 5. 벡터 저장 (크롤링/임베딩이 성공한 뒤에만 기존 본문 청크를 교체한다)
                 val saveTime = measureTimeMillis {
                     val urlChunks = textChunks.mapIndexed { index, content ->
                         UrlChunk(
@@ -100,6 +101,7 @@ class CrawlPipelineService(
                             embedding = embeddings[index]
                         )
                     }
+                    urlChunkRepository.deleteContentChunksByUrlId(urlId)
                     urlChunkRepository.saveAll(urlChunks)
                 }
                 log.info("[DB 저장] {}ms - {}건", saveTime, textChunks.size)

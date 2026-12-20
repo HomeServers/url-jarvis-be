@@ -48,4 +48,8 @@ interface UrlJpaRepository : JpaRepository<UrlJpaEntity, Long> {
     @Modifying
     @Query("UPDATE UrlJpaEntity u SET u.status = :status, u.failReason = :failReason, u.updatedAt = CURRENT_TIMESTAMP WHERE u.id = :id")
     fun updateStatus(id: Long, status: io.hunknownn.urljarvis.domain.url.CrawlStatus, failReason: String? = null)
+
+    @Modifying
+    @Query("UPDATE UrlJpaEntity u SET u.memo = :memo, u.updatedAt = CURRENT_TIMESTAMP WHERE u.id = :id")
+    fun updateMemo(id: Long, memo: String?)
 }

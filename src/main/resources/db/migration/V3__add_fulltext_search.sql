@@ -1,4 +1,3 @@
-ㅕㅕ져?
    -- tsvector 컬럼 추가 (키워드 검색용)
 ALTER TABLE url_chunks ADD COLUMN content_tsv tsvector;
 

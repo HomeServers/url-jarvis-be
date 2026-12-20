@@ -16,4 +16,7 @@ interface UrlRepository {
     fun findByIdAndUserId(id: Long, userId: Long): Url?
     fun deleteById(id: Long)
     fun updateStatus(id: Long, status: CrawlStatus, failReason: String? = null)
+
+    /** 메모만 갱신 (null이면 삭제) */
+    fun updateMemo(id: Long, memo: String?)
 }
