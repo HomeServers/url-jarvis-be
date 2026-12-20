@@ -3,23 +3,28 @@ package io.hunknownn.urljarvis.application.service
 import io.hunknownn.urljarvis.adapter.`in`.web.exception.UrlNotFoundException
 import io.hunknownn.urljarvis.application.port.`in`.ManageUrlUseCase
 import io.hunknownn.urljarvis.application.port.`in`.RegisterUrlUseCase
+import io.hunknownn.urljarvis.application.port.out.embedding.EmbeddingClient
 import io.hunknownn.urljarvis.application.port.out.event.CrawlEventPublisher
 import io.hunknownn.urljarvis.application.port.out.persistence.UrlChunkRepository
 import io.hunknownn.urljarvis.application.port.out.persistence.UrlRepository
 import io.hunknownn.urljarvis.domain.url.CrawlStatus
+import io.hunknownn.urljarvis.domain.url.Tag
 import io.hunknownn.urljarvis.domain.url.Url
 import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.net.URI
+import java.time.LocalDateTime
 
 @Service
 class UrlService(
     private val urlRepository: UrlRepository,
     private val urlChunkRepository: UrlChunkRepository,
-    private val crawlEventPublisher: CrawlEventPublisher
+    private val crawlEventPublisher: CrawlEventPublisher,
+    private val embeddingClient: EmbeddingClient
 ) : RegisterUrlUseCase, ManageUrlUseCase {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -42,8 +47,14 @@ class UrlService(
         return saved
     }
 
-    override fun getUrls(userId: Long, page: Int, size: Int): Page<Url> =
-        urlRepository.findByUserId(userId, PageRequest.of(page, size))
+    override fun getUrls(userId: Long, page: Int, size: Int, tagNames: List<String>): Page<Url> {
+        val normalizedTags = tagNames.mapNotNull { runCatching { Tag.normalizeName(it) }.getOrNull() }
+        if (normalizedTags.isEmpty()) {
+            val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))
+            return urlRepository.findByUserId(userId, pageable)
+        }
+        return urlRepository.findByUserIdAndAllTagNames(userId, normalizedTags, PageRequest.of(page, size))
+    }
 
     override fun getUrl(userId: Long, urlId: Long): Url =
         urlRepository.findByIdAndUserId(urlId, userId)
@@ -65,10 +76,49 @@ class UrlService(
         if (url.status == CrawlStatus.CRAWLING) {
             throw io.hunknownn.urljarvis.adapter.`in`.web.exception.UrlCrawlingInProgressException(urlId)
         }
-        urlChunkRepository.deleteByUrlId(url.id)
+        // 메모 청크는 크롤링 결과와 무관하므로 본문 청크만 지운다
+        urlChunkRepository.deleteContentChunksByUrlId(url.id)
         urlRepository.updateStatus(url.id, CrawlStatus.PENDING)
         crawlEventPublisher.publishCrawlRequested(url.id)
         log.info("URL 재크롤링 요청: id={}, url={}", url.id, url.url)
         return url.copy(status = CrawlStatus.PENDING)
+    }
+
+    @Transactional
+    override fun updateMemo(userId: Long, urlId: Long, memo: String?): Url {
+        val url = urlRepository.findByIdAndUserId(urlId, userId)
+            ?: throw UrlNotFoundException(urlId)
+
+        val trimmed = memo?.trim()?.takeIf { it.isNotEmpty() }
+        require(trimmed == null || trimmed.length <= Url.MAX_MEMO_LENGTH) {
+            "메모는 ${Url.MAX_MEMO_LENGTH}자 이하여야 합니다"
+        }
+
+        val saved = urlRepository.save(url.copy(memo = trimmed, updatedAt = LocalDateTime.now()))
+        reindexMemo(urlId, trimmed)
+        log.info("메모 수정: urlId={}, {}자", urlId, trimmed?.length ?: 0)
+        return saved
+    }
+
+    /**
+     * 메모를 별도 청크로 임베딩해 시맨틱 검색 대상에 포함시킨다.
+     * 임베딩 서버 장애로 메모 저장 자체가 실패하면 안 되므로 색인 실패는 로그만 남긴다.
+     */
+    private fun reindexMemo(urlId: Long, memo: String?) {
+        try {
+            if (memo == null) {
+                urlChunkRepository.deleteMemoChunk(urlId)
+                return
+            }
+            val content = "$MEMO_CHUNK_PREFIX$memo"
+            urlChunkRepository.upsertMemoChunk(urlId, content, embeddingClient.embed(content))
+        } catch (e: Exception) {
+            log.warn("메모 색인 실패 (메모 자체는 저장됨): urlId={}, reason={}", urlId, e.message)
+        }
+    }
+
+    companion object {
+        /** 검색 결과에서 본문 청크와 구분하기 위한 메모 청크 접두사 */
+        private const val MEMO_CHUNK_PREFIX = "[메모] "
     }
 }

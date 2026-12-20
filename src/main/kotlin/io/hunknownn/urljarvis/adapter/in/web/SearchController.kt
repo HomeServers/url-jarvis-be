@@ -26,7 +26,8 @@ class SearchController(
         val result = searchUseCase.searchAll(
             userId = AuthenticatedUser.getId(),
             query = request.query,
-            topK = request.topK
+            topK = request.topK,
+            tagNames = request.tags
         )
         return ResponseEntity.ok(ApiResponse.ok(SearchResponse.from(result)))
     }

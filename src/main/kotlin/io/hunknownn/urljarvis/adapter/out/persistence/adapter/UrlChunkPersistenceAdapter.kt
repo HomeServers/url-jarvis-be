@@ -47,13 +47,59 @@ class UrlChunkPersistenceAdapter(
         urlChunkJpaRepository.deleteByUrlId(urlId)
     }
 
-    override fun searchByUserId(userId: Long, queryEmbedding: FloatArray, query: String, topK: Int): List<SearchResult> {
+    @Transactional
+    override fun deleteContentChunksByUrlId(urlId: Long) {
+        val deleted = jdbcTemplate.update(
+            "DELETE FROM url_chunks WHERE url_id = ? AND chunk_index >= 0",
+            urlId
+        )
+        log.info("본문 청크 삭제: urlId={}, {}건 (메모 청크 유지)", urlId, deleted)
+    }
+
+    @Transactional
+    override fun upsertMemoChunk(urlId: Long, content: String, embedding: FloatArray) {
+        // 부분 유니크 인덱스(uq_url_chunks_memo)는 ON CONFLICT의 추론 대상이 될 수 있지만,
+        // WHERE 절까지 명시해야 해서 가독성이 떨어지므로 삭제 후 삽입으로 처리한다.
+        deleteMemoChunk(urlId)
+        jdbcTemplate.update(
+            """
+            INSERT INTO url_chunks (url_id, content, chunk_index, embedding, created_at)
+            VALUES (?, ?, ?, ?::vector, NOW())
+            """.trimIndent(),
+            urlId, content, UrlChunk.MEMO_CHUNK_INDEX, PGvector(embedding)
+        )
+        log.info("메모 청크 저장: urlId={}, {}자", urlId, content.length)
+    }
+
+    @Transactional
+    override fun deleteMemoChunk(urlId: Long) {
+        jdbcTemplate.update(
+            "DELETE FROM url_chunks WHERE url_id = ? AND chunk_index = ?",
+            urlId, UrlChunk.MEMO_CHUNK_INDEX
+        )
+    }
+
+    override fun searchByUserId(
+        userId: Long,
+        queryEmbedding: FloatArray,
+        query: String,
+        topK: Int,
+        urlIdFilter: Collection<Long>?
+    ): List<SearchResult> {
+        // 태그 필터가 걸렸는데 대상 URL이 없으면 검색할 이유가 없다
+        if (urlIdFilter != null && urlIdFilter.isEmpty()) return emptyList()
+
+        val filterClause = urlIdFilter
+            ?.let { " AND c.url_id IN (${it.joinToString(",") { _ -> "?" }})" }
+            ?: ""
+        val filterParams: List<Any> = urlIdFilter?.toList() ?: emptyList()
+
         val sql = """
             WITH vector_search AS (
                 SELECT c.id, c.content, c.url_id,
                        ROW_NUMBER() OVER (ORDER BY c.embedding <=> ?::vector) AS rank_v
                 FROM url_chunks c JOIN urls u ON c.url_id = u.id
-                WHERE u.user_id = ?
+                WHERE u.user_id = ?$filterClause
                 ORDER BY c.embedding <=> ?::vector
                 LIMIT ?
             ),
@@ -62,7 +108,7 @@ class UrlChunkPersistenceAdapter(
                        ROW_NUMBER() OVER (ORDER BY ts_rank(c.content_tsv, query) DESC) AS rank_k
                 FROM url_chunks c JOIN urls u ON c.url_id = u.id,
                      plainto_tsquery('simple', ?) AS query
-                WHERE u.user_id = ? AND c.content_tsv @@ query
+                WHERE u.user_id = ? AND c.content_tsv @@ query$filterClause
                 LIMIT ?
             )
             SELECT u.id AS url_id, u.url, u.title, u.thumbnail, u.domain,
@@ -77,6 +123,12 @@ class UrlChunkPersistenceAdapter(
         """.trimIndent()
 
         val vector = PGvector(queryEmbedding)
+        val params = buildList {
+            add(vector); add(userId); addAll(filterParams); add(vector); add(topK)
+            add(query); add(userId); addAll(filterParams); add(topK)
+            add(topK)
+        }
+
         return jdbcTemplate.query(sql, { rs, _ ->
             SearchResult(
                 urlId = rs.getLong("url_id"),
@@ -87,7 +139,7 @@ class UrlChunkPersistenceAdapter(
                 matchedChunkContent = rs.getString("content"),
                 score = rs.getDouble("score")
             )
-        }, vector, userId, vector, topK, query, userId, topK, topK)
+        }, *params.toTypedArray())
     }
 
     override fun searchByUrlId(urlId: Long, queryEmbedding: FloatArray, query: String, topK: Int): List<SearchResult> {

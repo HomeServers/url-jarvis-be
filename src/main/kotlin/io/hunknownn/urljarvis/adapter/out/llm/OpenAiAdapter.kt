@@ -9,7 +9,7 @@ import org.springframework.web.reactive.function.client.WebClient
 
 /**
  * OpenAI Chat Completions API 어댑터.
- * 검색된 청크를 컨텍스트로 제공하고 gpt-4o-mini가 자연어 답변을 생성한다.
+ * 검색된 청크를 컨텍스트로 제공하고 설정된 OpenAI 모델이 자연어 답변을 생성한다.
  */
 @Component
 class OpenAiAdapter(
@@ -43,7 +43,7 @@ Follow these rules:
 
         val requestBody = mapOf(
             "model" to openAiProperties.model,
-            "max_tokens" to openAiProperties.maxTokens,
+            "max_completion_tokens" to openAiProperties.maxTokens,
             "messages" to listOf(
                 mapOf("role" to "system", "content" to SYSTEM_PROMPT.trimIndent()),
                 mapOf("role" to "user", "content" to buildUserMessage(query, context))

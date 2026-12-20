@@ -11,6 +11,8 @@ class UrlNotFoundException(val urlId: Long) : RuntimeException("URL not found: $
 class UrlDuplicateException(val existingUrlId: Long) : RuntimeException("이미 등록된 URL입니다 (id: $existingUrlId)")
 class UrlCrawlingInProgressException(val urlId: Long) : RuntimeException("현재 크롤링이 진행 중입니다 (id: $urlId)")
 class UnauthorizedException(message: String = "Unauthorized") : RuntimeException(message)
+class TagNotFoundException(val tagId: Long) : RuntimeException("태그를 찾을 수 없습니다 (id: $tagId)")
+class TagDuplicateException(val name: String) : RuntimeException("이미 존재하는 태그입니다: $name")
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
@@ -31,6 +33,16 @@ class GlobalExceptionHandler {
     fun handleCrawlingInProgress(e: UrlCrawlingInProgressException): ResponseEntity<ApiResponse<Nothing>> =
         ResponseEntity.status(HttpStatus.CONFLICT)
             .body(ApiResponse.error(e.message ?: "크롤링 진행 중"))
+
+    @ExceptionHandler(TagNotFoundException::class)
+    fun handleTagNotFound(e: TagNotFoundException): ResponseEntity<ApiResponse<Nothing>> =
+        ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(ApiResponse.error(e.message ?: "태그를 찾을 수 없습니다"))
+
+    @ExceptionHandler(TagDuplicateException::class)
+    fun handleTagDuplicate(e: TagDuplicateException): ResponseEntity<ApiResponse<Nothing>> =
+        ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(ApiResponse.error(e.message ?: "이미 존재하는 태그입니다"))
 
     @ExceptionHandler(UnauthorizedException::class)
     fun handleUnauthorized(e: UnauthorizedException): ResponseEntity<ApiResponse<Nothing>> =

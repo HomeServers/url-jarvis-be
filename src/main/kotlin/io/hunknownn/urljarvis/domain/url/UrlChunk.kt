@@ -17,4 +17,9 @@ data class UrlChunk(
     }
 
     override fun hashCode(): Int = id.hashCode()
+
+    companion object {
+        /** 사용자 메모 청크의 chunk_index. 크롤링 본문 청크는 0 이상을 사용한다. */
+        const val MEMO_CHUNK_INDEX = -1
+    }
 }

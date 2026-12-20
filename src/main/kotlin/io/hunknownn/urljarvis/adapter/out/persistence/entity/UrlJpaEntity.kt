@@ -43,6 +43,9 @@ class UrlJpaEntity(
     @Column(name = "fail_reason", columnDefinition = "TEXT")
     val failReason: String? = null,
 
+    @Column(columnDefinition = "TEXT")
+    val memo: String? = null,
+
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: LocalDateTime = LocalDateTime.now(),
 

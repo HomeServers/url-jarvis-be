@@ -14,6 +14,7 @@ object UrlMapper {
         domain = entity.domain,
         status = entity.status,
         failReason = entity.failReason,
+        memo = entity.memo,
         createdAt = entity.createdAt,
         updatedAt = entity.updatedAt
     )
@@ -28,6 +29,7 @@ object UrlMapper {
         domain = domain.domain,
         status = domain.status,
         failReason = domain.failReason,
+        memo = domain.memo,
         createdAt = domain.createdAt,
         updatedAt = domain.updatedAt
     )
